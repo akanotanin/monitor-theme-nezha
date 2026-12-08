@@ -1,17 +1,1 @@
-{
-	"online": "En ligne",
-	"offline": "Hors ligne",
-	"login": "Connexion",
-	"NoResults": "Aucun résultat trouvé.",
-	"serverCard": {
-		"download": "Téléchargement",
-		"totalDownload": "Téléchargement"
-	},
-	"serverDetailChart": {
-		"download": "Téléchargement"
-	},
-	"serverDetail": {
-		"download": "Téléchargement",
-		"privateRemark": "Note privée · visible par vous uniquement"
-	}
-}
+{}

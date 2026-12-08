@@ -1,8 +1,8 @@
 /**
  * 极简探针（Monitor）侧的数据结构。
  *
- * 这些类型只出现在 src/monitor/ 里：上游组件读的仍然是 nezha-api 的视图模型，
- * 由 mapping.ts 在这里翻译过去，因此组件、store、样式一行都不用改。
+ * 这些类型只出现在 src/monitor/ 里：上游组件读的仍然是 Komari 的视图模型，
+ * 由 mapping.ts 在这里翻译过去，因此组件、样式一行都不用改。
  */
 
 /** 节点实时指标（`/api/nodes` 与 `/api/ws` 帧里的 metrics）。 */
@@ -47,17 +47,9 @@ export interface MonitorNode {
 	public?: boolean;
 	sort?: number;
 	last_seen?: number;
-	/**
-	 * 站长在后台写给访客的一行说明（单行、≤100 字，留空是空串）。hub 1.3.2 起随**公开视图**
-	 * 一起下发，所以匿名也拿得到——与节点上那个私有的 `remark` 不是一回事。老 hub 没有这个 key。
-	 * 它是卡片底部标签的**兜底来源**：主题设置里的「标签规则」没匹配到这台时才用它（见 config.ts）。
-	 */
+	/** 站长在后台写给访客的一行说明；hub 1.3.2 起随公开视图下发。 */
 	public_remark?: string | null;
-	/**
-	 * 站长在后台写给**自己**看的备注（可以多行、可以很长）。hub 只把它下发给登录的管理员，
-	 * 匿名视图里这个 key 根本不存在——所以整页详情那一块只有站长自己看得到。
-	 * 与上面的 `public_remark` 不是一回事：那个给访客、单行、≤100 字。
-	 */
+	/** 仅下发给登录管理员的私有备注。 */
 	remark?: string | null;
 	agent_version?: string | null;
 	expires_at?: string | null;
@@ -91,21 +83,16 @@ export interface MonitorMe {
 	public_page?: boolean;
 	site?: string;
 	site_name?: string;
-	/**
-	 * hub 的历史保留天数（1~365，1.3.2 起默认 30）。时间范围那排按钮按它生成（见 periods.ts）；
-	 * 老 hub 不给这个字段，按 7 天算——正好是 1.15.x 时代那排。
-	 */
 	history_days?: number;
 }
 
-/** 一条 Ping 采样：latency 为 -1 表示这次探测失败（丢包）。 */
+/** 一条 Ping 采样：latency 为 -1（或 null）表示这次探测失败（丢包）。 */
 export interface MonitorPingRow {
-	latency: number;
+	latency: number | null;
 	task_id: number;
 	ts: number;
 }
 
-/** 历史采样只有这几列，`ts` 是秒。 */
 export interface MonitorHistorySample {
 	ts: number;
 	cpu?: number;

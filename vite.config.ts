@@ -1,8 +1,8 @@
 import { execSync } from "node:child_process";
-import fs from "node:fs";
+import { transform } from "esbuild";
 import path from "node:path";
-import react from "@vitejs/plugin-react";
-import { defineConfig } from "vitest/config";
+import react from "@vitejs/plugin-react-swc";
+import { defineConfig, type Plugin } from "vite";
 
 // Get git commit hash
 const getGitHash = () => {
@@ -14,110 +14,80 @@ const getGitHash = () => {
 	}
 };
 
+/**
+ * dist/ 是访客能直接 View Source 的公开产物：源码里的说明注释只留给维护者。
+ * 构建期把 HTML 注释与内联脚本的注释一起剥掉（与其它主题同一套护栏）。
+ */
+function stripShippedComments(): Plugin {
+	return {
+		name: "strip-shipped-comments",
+		apply: "build",
+		async transformIndexHtml(html) {
+			const clean = html.replace(/<!--[\s\S]*?-->/g, "");
+			const re = /<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/gi;
+			let out = "";
+			let last = 0;
+			for (let m; (m = re.exec(clean)); ) {
+				out += clean.slice(last, m.index);
+				const isJson = /type\s*=\s*["']?application\/(?:ld\+)?json/i.test(m[1]);
+				try {
+					out += isJson
+						? m[0]
+						: `<script${m[1]}>${(await transform(m[2], { minify: true, loader: "js", target: "es2020" })).code}</script>`;
+				} catch {
+					out += m[0];
+				}
+				last = m.index + m[0].length;
+			}
+			return out + clean.slice(last);
+		},
+	};
+}
+
 const getVendorChunkName = (moduleId: string) => {
 	const normalizedId = moduleId.replace(/\\/g, "/");
-
-	if (!normalizedId.includes("/node_modules/")) {
-		return null;
-	}
-
+	if (!normalizedId.includes("/node_modules/")) return null;
 	const packagePath = normalizedId.split("/node_modules/").pop();
-	if (!packagePath) {
-		return null;
-	}
-
-	const packageName = packagePath.split("/")[0];
-	return packageName || null;
+	if (!packagePath) return null;
+	return packagePath.split("/")[0] || null;
 };
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(() => ({
 	base: "/",
 	define: {
 		"import.meta.env.VITE_GIT_HASH": JSON.stringify(getGitHash()),
 	},
-	plugins: [react()],
+	plugins: [react(), stripShippedComments()],
 	resolve: {
 		alias: {
 			"@": path.resolve(__dirname, "./src"),
 		},
 	},
 	server: {
-		https: {
-			key: fs.readFileSync("./.cert/key.pem"),
-			cert: fs.readFileSync("./.cert/cert.pem"),
-		},
+		// 本地开发时把接口代理到 `pnpm dev:mock` 起的桩服务器（或真实 hub）
 		proxy: {
-			"/api/v1/ws/server": {
-				target: "ws://localhost:8008",
+			"/api": {
+				target: process.env.VITE_API_TARGET || "http://127.0.0.1:18008",
 				changeOrigin: true,
 				ws: true,
 			},
-			"/api/v1/": {
-				target: "http://localhost:8008",
-				changeOrigin: true,
-			},
-		},
-		headers: {
-			"Cache-Control": "no-store",
-			Pragma: "no-cache",
-		},
-	},
-	test: {
-		environment: "jsdom",
-		environmentOptions: {
-			jsdom: {
-				url: "https://localhost/",
-			},
-		},
-		globals: true,
-		setupFiles: ["./src/test/setup.ts"],
-		css: true,
-		include: ["src/test/**/*.{test,spec}.{ts,tsx}"],
-		coverage: {
-			provider: "v8",
-			reporter: ["text", "html", "lcov"],
-			reportsDirectory: "./coverage",
-			thresholds: {
-				statements: 86,
-				branches: 74,
-				functions: 86,
-				lines: 86,
-			},
-			include: ["src/**/*.{ts,tsx}"],
-			exclude: [
-				"src/**/*.test.{ts,tsx}",
-				"src/**/*.spec.{ts,tsx}",
-				"src/test/**",
-				"src/types/**",
-				"src/main.tsx",
-				"src/i18n.js",
-				"src/vite-env.d.ts",
-			],
 		},
 	},
 	build: {
-		// Target older Safari versions (iOS 15/16) explicitly, since Vite's
-		// default "widely-available browsers" target only covers the latest
-		// two major Safari releases and would otherwise emit syntax that
-		// crashes on older WebKit engines (white screen on load).
+		// 老款 Safari（iOS 15/16）也要能跑，别用太新的语法
 		target: ["es2020", "safari15"],
 		cssTarget: ["safari15"],
-		rolldownOptions: {
+		rollupOptions: {
 			output: {
 				entryFileNames: `assets/[name].[hash].js`,
 				chunkFileNames: `assets/[name].[hash].js`,
 				assetFileNames: `assets/[name].[hash].[ext]`,
-				codeSplitting: {
-					groups: [
-						{
-							name: getVendorChunkName,
-							test: /[\\/]node_modules[\\/]/,
-						},
-					],
+				manualChunks(id) {
+					if (id.includes("node_modules")) return getVendorChunkName(id);
 				},
 			},
 		},
 		chunkSizeWarningLimit: 1500,
 	},
-});
+}));

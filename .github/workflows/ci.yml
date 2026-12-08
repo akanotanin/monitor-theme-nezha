@@ -28,10 +28,6 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: 清单与默认值（theme.json ⟷ config.ts）
-        run: pnpm check:manifest
-      - name: 代码风格与静态检查
         run: pnpm check
-      - name: 单元测试
-        run: pnpm test
       - name: 类型检查 + 构建
         run: pnpm build

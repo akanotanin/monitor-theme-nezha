@@ -16,15 +16,29 @@ export const endpoints = {
 } as const;
 
 async function getJson<T>(url: string): Promise<T> {
-	const res = await fetch(url, { credentials: "same-origin" });
-	if (!res.ok)
-		throw new Error(`请求 ${url} 失败：${res.status} ${res.statusText}`);
+	const res = await fetch(url, { credentials: "same-origin", cache: "no-store" });
+	if (!res.ok) throw new Error(`请求 ${url} 失败：${res.status} ${res.statusText}`);
 	return (await res.json()) as T;
 }
 
 export const fetchSnapshot = () => getJson<MonitorSnapshot>(endpoints.snapshot);
 
-export const fetchMe = () => getJson<MonitorMe>(endpoints.me);
+let mePromise: Promise<MonitorMe> | null = null;
+let meAt = 0;
+
+/**
+ * 站点设置 / 登录态。冷启动时 boot、App、Header 都会要它；
+ * 10 秒内复用同一个 Promise，避免同一份数据打三条请求。
+ */
+export function fetchMe(): Promise<MonitorMe> {
+	if (mePromise && Date.now() - meAt < 10000) return mePromise;
+	meAt = Date.now();
+	mePromise = getJson<MonitorMe>(endpoints.me).catch((error) => {
+		mePromise = null;
+		throw error;
+	});
+	return mePromise;
+}
 
 /** 读取主题配置；没保存过时 hub 回 `{}`。 */
 export const fetchThemeConfig = () =>
@@ -43,7 +57,5 @@ export async function fetchHistory(
 ): Promise<MonitorHistory> {
 	const params = new URLSearchParams({ hours: String(hours) });
 	if (series) params.set("series", series);
-	return getJson<MonitorHistory>(
-		`${endpoints.history(id)}?${params.toString()}`,
-	);
+	return getJson<MonitorHistory>(`${endpoints.history(id)}?${params.toString()}`);
 }

@@ -1,10 +1,13 @@
-# 第三方资源
+# 第三方资源与许可
 
-主题包里**随包分发**的资源（不是运行时去 CDN 取的那套）来自下面两个项目，各自的许可原文照抄如下。
+主题包里**随包分发**的代码/图片/字体来自下面几个项目，各自的许可原文照抄如下。
 
-## flag-icons
+> 上游主题本身（BITJEBE/nezha-BITJEBE，Apache-2.0；其前身 Akizon77/nezha-dash-v1，Apache-2.0）
+> 的版权归各自作者所有，详见 README 的「许可」段与仓库根目录的 LICENSE。
 
-国旗的样式与 SVG 图片（`dist/vendor/flag-icons.min.css`、`dist/flags/**`）。
+## flag-icons（MIT）
+
+国旗 SVG（`dist/flags/4x3/**`）与样式（`dist/vendor/flag-icons.min.css`）。
 
 ```
 The MIT License (MIT)
@@ -30,9 +33,38 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## font-logos
+## country-flag-icons（MIT）
 
-系统图标字体（`dist/vendor/font-logos.css`、`dist/vendor/font-logos.woff2`）。
+`ServerFlag` 的 emoji 国旗回退路径把国家码转成 Unicode 区域指示符（`dist/assets/*.js` 内联）。
+
+```
+(The MIT License)
+
+Copyright (c) 2020 @catamphetamine <purecatamphetamine@gmail.com>
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+'Software'), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
+## font-logos（Unlicense）
+
+系统图标字体（`dist/vendor/font-logos.*`）。
 
 ```
 This is free and unencumbered software released into the public domain.
