@@ -1,6 +1,6 @@
 # Monitor Nezha
 
-![Monitor Nezha 主题首页预览](preview.png?v=2)
+![Monitor Nezha 主题首页预览](preview.png?v=4)
 
 把 [BITJEBE/nezha-BITJEBE](https://github.com/BITJEBE/nezha-BITJEBE)（基于 [Akizon77/nezha-dash-v1](https://github.com/Akizon77/nezha-dash-v1) 二次开发的 Komari 主题）移植到 [极简探针 Monitor](https://github.com/monitor-probe/monitor) 的主题：界面与上游一致，数据全部来自探针的公开接口 —— 实时快照走 WebSocket（连不上自动回退到 `/api/nodes` 轮询），延迟曲线与历史走 `/api/nodes/{id}/metrics`；国旗与系统图标字体都打进包里，不依赖第三方 CDN。
 
