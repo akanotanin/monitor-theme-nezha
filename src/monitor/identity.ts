@@ -63,12 +63,16 @@ export function applySiteIdentity(me: MonitorMe | null, cfg: ThemeConfig): void 
 
 	const icon = cfg.customLogo || "/favicon.svg";
 	setLink("icon", icon);
-	setLink("apple-touch-icon", icon);
+
+	// iOS 的 apple-touch-icon 不认 SVG：站长给的是 PNG 才覆盖，否则保留静态的 PNG。
+	// manifest 的图标同理，避免把一个 SVG 写成 192×192 的位图图标。
+	const isPng = /\.png(?:[?#]|$)/i.test(icon);
+	if (isPng) setLink("apple-touch-icon", icon);
 
 	const appleTitle = document.querySelector(
 		'meta[name="apple-mobile-web-app-title"]',
 	);
 	appleTitle?.setAttribute("content", name);
 
-	void rewriteManifest(name, icon);
+	void rewriteManifest(name, isPng ? icon : "/android-chrome-192x192.png");
 }

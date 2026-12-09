@@ -1,14 +1,29 @@
-// 本地开发用的极简探针桩服务器：/api/nodes、/api/me、/api/themes/nezha/config、
-// /api/nodes/:id/metrics（ping）与 /api/ws。数据取自真实 hub 的 7 台机器快照。
+// 本地开发 / 验收用的极简探针桩服务器。
 //
 //   node scripts/monitor-mock.mjs        # 监听 18008
 //   pnpm dev                             # vite 把 /api 代理过来
+//
+// 默认数据取自 fixtures-nodes.json（虚构的 8 台机器）。把场景写到
+// scripts/mock-scenario.json（gitignore）后无需重启即可切换：
+//   { "config": {...}, "nodes": [...], "nodeCount": 3, "offline": true,
+//     "me": {"site_name":"..."}, "ping": "none"|"error",
+//     "ws": "ok"|"silent"|"off" }
 import { createServer } from "node:http";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { WebSocketServer } from "ws";
 
 const PORT = Number(process.env.MOCK_PORT || 18008);
-const nodesFixture = JSON.parse(readFileSync(new URL("./fixtures-nodes.json", import.meta.url), "utf8"));
+const fixture = JSON.parse(readFileSync(new URL("./fixtures-nodes.json", import.meta.url), "utf8"));
+const scenarioUrl = new URL("./mock-scenario.json", import.meta.url);
+
+function scenario() {
+	try {
+		if (!existsSync(scenarioUrl)) return {};
+		return JSON.parse(readFileSync(scenarioUrl, "utf8"));
+	} catch {
+		return {};
+	}
+}
 
 const PROBES = {
 	1: "北京电信",
@@ -47,29 +62,43 @@ function pingHistory(id, hours) {
 	return { metrics: [], ping: rows, probes: PROBES, loss: {}, step };
 }
 
+function currentNodes() {
+	const sc = scenario();
+	let nodes = Array.isArray(sc.nodes) ? sc.nodes : fixture.nodes;
+	if (typeof sc.nodeCount === "number") nodes = nodes.slice(0, sc.nodeCount);
+	nodes = nodes.map((node) => ({ ...node, metrics: { ...(node.metrics || {}) } }));
+	if (sc.offline === true) nodes = nodes.map((node) => ({ ...node, online: false, last_seen: NOW() - 3600 }));
+	if (sc.broken === true) nodes = nodes.map((node, index) => (index === 0 ? { ...node, metrics: undefined } : node));
+	return nodes;
+}
+
 const server = createServer((req, res) => {
+	const sc = scenario();
 	const url = new URL(req.url || "/", `http://127.0.0.1:${PORT}`);
 	const send = (status, body, type = "application/json") => {
 		res.writeHead(status, { "content-type": type, "cache-control": "no-store" });
 		res.end(typeof body === "string" ? body : JSON.stringify(body));
 	};
 
-	if (url.pathname === "/api/nodes") return send(200, nodesFixture);
+	if (url.pathname === "/api/nodes") return send(200, { admin: false, nodes: currentNodes() });
 	if (url.pathname === "/api/me")
 		return send(200, {
 			authed: false,
 			github: false,
 			public_page: true,
 			site: "",
-			site_name: "Umaru’s Probe",
+			site_name: "Monitor Demo",
 			history_days: 30,
+			...(sc.me || {}),
 		});
-	if (url.pathname === "/api/themes/nezha/config") return send(200, {});
+	if (url.pathname === "/api/themes/nezha/config") return send(200, sc.config || {});
 
 	const metrics = /^\/api\/nodes\/(\d+)\/metrics$/.exec(url.pathname);
 	if (metrics) {
 		const id = Number(metrics[1]);
 		const hours = Number(url.searchParams.get("hours") || 24);
+		if (sc.ping === "error") return send(500, { error: "ping history unavailable" }, "text/plain");
+		if (sc.ping === "none") return send(200, { metrics: [], ping: [], probes: {}, loss: {} });
 		if (url.searchParams.get("series") === "ping") return send(200, pingHistory(id, hours));
 		return send(200, { metrics: [], ping: [], probes: {}, loss: {} });
 	}
@@ -80,8 +109,9 @@ const server = createServer((req, res) => {
 const wss = new WebSocketServer({ noServer: true });
 
 server.on("upgrade", (req, socket, head) => {
+	const sc = scenario();
 	const url = new URL(req.url || "/", `http://127.0.0.1:${PORT}`);
-	if (url.pathname !== "/api/ws") {
+	if (url.pathname !== "/api/ws" || sc.ws === "off") {
 		socket.destroy();
 		return;
 	}
@@ -91,9 +121,11 @@ server.on("upgrade", (req, socket, head) => {
 });
 
 wss.on("connection", (ws) => {
+	const sc = scenario();
+	if (sc.ws === "silent") return;
+
 	const push = () => {
-		// 轻微抖动，让数字看起来是活的
-		const nodes = nodesFixture.nodes.map((node) => {
+		const nodes = currentNodes().map((node) => {
 			const metrics = { ...(node.metrics || {}) };
 			const drift = Math.sin(Date.now() / 7000 + node.id) * 0.4;
 			metrics.cpu = Math.max(0, Math.min(100, Number(metrics.cpu || 0) + drift));

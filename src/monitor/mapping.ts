@@ -45,9 +45,12 @@ export function cycleDays(cycle?: string | null): number {
 		case "quarter":
 			return 92;
 		case "semiannually":
+		case "semiannual":
 		case "semi-annually":
+		case "semi-annual":
 		case "half-year":
 		case "halfyear":
+		case "halfyearly":
 			return 184;
 		case "yearly":
 		case "annually":
@@ -61,6 +64,7 @@ export function cycleDays(cycle?: string | null): number {
 			return 1095;
 		case "onetime":
 		case "one-time":
+		case "one_time":
 		case "once":
 			return -1;
 		default:
@@ -104,7 +108,8 @@ export interface KomariNode {
  * 字段口径：
  * - `price`：探针里 0 表示「明确免费」，null/缺失表示没填；Komari 那边反过来用 -1 表示免费，
  *   所以 0 → -1、null 原样保留（上游 buildPublicNoteFromNode 会据此决定是否生成账单芯片）。
- * - `weight`：探针的 sort 是升序优先级，Komari 的 display_index = -weight，取负后顺序一致。
+ * - `weight`：探针的 sort 是升序优先级；上游 display_index = -weight，而默认排序是 desc，
+ *   所以 weight 直接取 sort，最终展示顺序与探针一致（0 在前）。
  * - `region`：探针给 ISO-3166 alpha-2，上游 countryFlagToCode() 原样认。
  */
 export function toKomariNode(node: MonitorNode): KomariNode {
@@ -115,6 +120,18 @@ export function toKomariNode(node: MonitorNode): KomariNode {
 			: node.price === 0
 				? -1
 				: node.price;
+
+	const billingCycle = cycleDays(node.billing_cycle);
+	const priceMissing = price === null || price === undefined;
+	// 探针允许「填了价格 / 周期但不填到期日」（例如一次性买断或免费机）。
+	// 上游的账单块以 expired_at 为开关：没有到期日就整块不渲染，价格也不会出现。
+	// 这里对「有价格或周期但没有到期日」的节点补一个 0000-00-00（上游会显示成「永久」）。
+	const expiredAt =
+		(node.expires_at ?? "").trim() !== ""
+			? String(node.expires_at)
+			: !priceMissing || billingCycle !== 0
+				? "0000-00-00"
+				: "";
 
 	return {
 		uuid: uuidOf(node.id),
@@ -129,14 +146,14 @@ export function toKomariNode(node: MonitorNode): KomariNode {
 		swap_total: num(node.swap_total, num(metrics.swap_total)),
 		arch: node.arch ?? "",
 		region: String(node.country ?? "").toUpperCase(),
-		weight: -num(node.sort, 0),
+		weight: num(node.sort, 0),
 		traffic_limit: num(node.traffic_limit, 0),
 		traffic_limit_type: node.traffic_mode ?? "sum",
 		traffic_reset_day: num(node.traffic_reset_day, 0),
-		expired_at: node.expires_at ?? "",
+		expired_at: expiredAt,
 		price,
 		currency: node.currency ?? "",
-		billing_cycle: cycleDays(node.billing_cycle),
+		billing_cycle: billingCycle,
 		auto_renewal: false,
 		public_remark: node.public_remark ?? "",
 		// 极简探针的公开接口不下发 tags；保留空串，让上游的标签解析走「无」分支。

@@ -31,3 +31,5 @@ jobs:
         run: pnpm check
       - name: 类型检查 + 构建
         run: pnpm build
+      - name: 发布产物自检
+        run: pnpm verify:build

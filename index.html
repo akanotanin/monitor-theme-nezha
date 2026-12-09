@@ -82,9 +82,20 @@
     </style>
     <script>
       ;(function () {
-        const storageKey = "vite-ui-theme"
-        const theme = localStorage.getItem(storageKey) || "system"
         const root = document.documentElement
+
+        // Add loaded class after React has mounted
+        window.addEventListener("load", () => {
+          const el = document.getElementById("root")
+          if (el) {
+            // 使用 RAF 确保在下一帧渲染
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                el.classList.add("loaded")
+              })
+            })
+          }
+        })
 
         function updateThemeColor(isDark) {
           const themeColor = isDark ? "#242424" : "#fafafa"
@@ -98,29 +109,24 @@
           updateThemeColor(newTheme === "dark")
         }
 
-        if (theme === "system") {
-          const systemTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
-          setTheme(systemTheme)
+        try {
+          const storageKey = "vite-ui-theme"
+          const theme = localStorage.getItem(storageKey) || "system"
 
-          window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
-            setTheme(e.matches ? "dark" : "light")
-          })
-        } else {
-          setTheme(theme)
-        }
+          if (theme === "system") {
+            const systemTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
+            setTheme(systemTheme)
 
-        // Add loaded class after React has mounted
-        window.addEventListener("load", () => {
-          const root = document.getElementById("root")
-          if (root) {
-            // 使用 RAF 确保在下一帧渲染
-            requestAnimationFrame(() => {
-              requestAnimationFrame(() => {
-                root.classList.add("loaded")
-              })
+            window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
+              setTheme(e.matches ? "dark" : "light")
             })
+          } else {
+            setTheme(theme)
           }
-        })
+        } catch {
+          // 存储被禁 / 隐私模式：至少保证页面可见，并用亮色兜底
+          setTheme("light")
+        }
       })()
     </script>
   </head>

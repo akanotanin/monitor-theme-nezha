@@ -18,8 +18,13 @@ let socket: WebSocket | null = null;
 let socketUp = false;
 let pollTimer: number | null = null;
 let reconnectTimer: number | null = null;
+let connectTimer: number | null = null;
+let silenceTimer: number | null = null;
 let reconnectDelay = 2000;
 let polling = false;
+
+const CONNECT_TIMEOUT_MS = 8000;
+const SILENCE_TIMEOUT_MS = 8000;
 
 export function getSnapshot(): MonitorSnapshot | null {
 	return latest;
@@ -83,8 +88,32 @@ export function stopLiveForTests(): void {
 		window.clearTimeout(reconnectTimer);
 		reconnectTimer = null;
 	}
+	clearConnectionTimers();
 	latest = null;
 	lastAt = 0;
+}
+
+function clearConnectionTimers(): void {
+	if (connectTimer !== null) {
+		window.clearTimeout(connectTimer);
+		connectTimer = null;
+	}
+	if (silenceTimer !== null) {
+		window.clearTimeout(silenceTimer);
+		silenceTimer = null;
+	}
+}
+
+/**
+ * WS 握手成功但一直不推帧时（反代吞了 Upgrade、后端卡死），不能干等：
+ * 静默 8 秒就先把轮询开起来；等 WS 真的来帧了再停掉轮询。
+ */
+function armSilenceWatchdog(): void {
+	if (silenceTimer !== null) window.clearTimeout(silenceTimer);
+	silenceTimer = window.setTimeout(() => {
+		silenceTimer = null;
+		startPolling();
+	}, SILENCE_TIMEOUT_MS);
 }
 
 function websocketUrl(): string {
@@ -103,13 +132,31 @@ function connect(): void {
 	}
 	socket = next;
 
+	connectTimer = window.setTimeout(() => {
+		connectTimer = null;
+		if (socket === next && next.readyState !== WebSocket.OPEN) {
+			try {
+				next.close();
+			} catch {
+				// onclose 负责重连
+			}
+		}
+	}, CONNECT_TIMEOUT_MS);
+
 	next.onopen = () => {
+		if (connectTimer !== null) {
+			window.clearTimeout(connectTimer);
+			connectTimer = null;
+		}
 		socketUp = true;
 		reconnectDelay = 2000;
 		stopPolling();
+		armSilenceWatchdog();
 	};
 
 	next.onmessage = (event) => {
+		armSilenceWatchdog();
+		if (polling) stopPolling();
 		try {
 			const frame = JSON.parse(String(event.data)) as MonitorSnapshot;
 			if (frame && Array.isArray(frame.nodes)) emit(frame);
@@ -125,6 +172,7 @@ function connect(): void {
 	next.onclose = () => {
 		socketUp = false;
 		socket = null;
+		clearConnectionTimers();
 		startPolling();
 		scheduleReconnect();
 	};
@@ -143,7 +191,7 @@ function startPolling(): void {
 	if (polling) return;
 	polling = true;
 	const tick = () => {
-		if (socketUp) return;
+		// 轮询只在 WS 断开或静默时运行；WS 来帧时 onmessage 会把它停掉
 		refreshSnapshot(true).catch(() => {
 			// 下一轮再试
 		});

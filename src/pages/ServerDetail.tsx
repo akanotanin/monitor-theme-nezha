@@ -3,11 +3,16 @@ import ServerDetailChart from "@/components/ServerDetailChart"
 import ServerDetailOverview from "@/components/ServerDetailOverview"
 import TabSwitch from "@/components/TabSwitch"
 import { Separator } from "@/components/ui/separator"
+import { useWebSocketContext } from "@/hooks/use-websocket-context"
+import { NezhaWebsocketResponse } from "@/types/nezha-api"
 import { useEffect, useState } from "react"
 import { useNavigate, useParams } from "react-router-dom"
 
+import NotFound from "./NotFound"
+
 export default function ServerDetail() {
   const navigate = useNavigate()
+  const { lastMessage } = useWebSocketContext()
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" })
@@ -21,6 +26,13 @@ export default function ServerDetail() {
   if (!server_id) {
     navigate("/404")
     return null
+  }
+
+  // 节点被删除后旧链接还会指向它：没有这台机器就老老实实给 404，
+  // 不要渲染一个空壳详情页（上游原来会只剩「详情/网络」两页签 + 空图表）。
+  const wsData = lastMessage ? (JSON.parse(lastMessage.data) as NezhaWebsocketResponse) : null
+  if (wsData?.servers && !wsData.servers.some((server) => String(server.id) === server_id)) {
+    return <NotFound />
   }
 
   return (

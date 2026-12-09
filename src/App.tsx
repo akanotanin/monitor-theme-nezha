@@ -65,7 +65,15 @@ const MainApp: React.FC = () => {
     return null
   }
 
-  if (settingData?.data?.config?.language && !localStorage.getItem("language")) {
+  const storedLanguage = (() => {
+    try {
+      return localStorage.getItem("language")
+    } catch {
+      return null
+    }
+  })()
+
+  if (settingData?.data?.config?.language && !storedLanguage) {
     i18n.changeLanguage(settingData?.data?.config?.language)
   }
 

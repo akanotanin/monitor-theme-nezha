@@ -2,7 +2,7 @@
 
 ![Monitor Nezha 主题首页预览](preview.png?v=2)
 
-把 [BITJEBE/nezha-BITJEBE](https://github.com/BITJEBE/nezha-BITJEBE)（基于 [Akizon77/nezha-dash-v1](https://github.com/Akizon77/nezha-dash-v1) 二次开发的 Komari 主题）移植到 [极简探针 Monitor](https://github.com/monitor-probe/monitor) 的主题：界面与上游一致，数据全部来自探针的公开接口 —— 实时快照走 WebSocket（连不上自动回退到 `/api/nodes` 轮询），延迟曲线与历史走 `/api/nodes/{id}/metrics`；字体、国旗与系统图标都打进包里，不依赖第三方 CDN。
+把 [BITJEBE/nezha-BITJEBE](https://github.com/BITJEBE/nezha-BITJEBE)（基于 [Akizon77/nezha-dash-v1](https://github.com/Akizon77/nezha-dash-v1) 二次开发的 Komari 主题）移植到 [极简探针 Monitor](https://github.com/monitor-probe/monitor) 的主题：界面与上游一致，数据全部来自探针的公开接口 —— 实时快照走 WebSocket（连不上自动回退到 `/api/nodes` 轮询），延迟曲线与历史走 `/api/nodes/{id}/metrics`；国旗与系统图标字体都打进包里，不依赖第三方 CDN。
 
 ## 主要功能
 
@@ -13,7 +13,7 @@
 - **周期性流量**：每台节点的流量配额、已用百分比与重置倒计时（轮播：用量 / 重置 / 计费方式）。
 - **账单信息**：价格、计费周期、剩余天数；从节点字段直接生成，不依赖手写 JSON 备注。
 - **标签**：节点后台的「公开备注」按逗号拆成彩色芯片（半角 `,` 与全角 `，` 都认），颜色按文本自动分配。
-- **节点详情**：硬件 / 系统 / 负载 / 流量，外加 CPU、内存、磁盘、网络、TCP/UDP、进程六张实时曲线；「网络」页签是 9 条探测线路的延迟曲线。
+- **节点详情**：硬件 / 系统 / 负载 / 流量，外加 CPU、内存、磁盘、网络、TCP/UDP、进程六张实时曲线；「网络」页签是 hub 里配置的探测线路的延迟曲线。
 - **主题外观**：亮 / 暗 / 跟随系统；站点 Logo、导航链接与背景图都在后台改。
 
 ## 安装
@@ -37,11 +37,11 @@
 
 - **数据源**：探针公开接口没有 GPU、温度、tags、ASN 与节点 IP。GPU / 温度区块不渲染；标签改由节点后台的「公开备注」提供（逗号分隔＝多枚）。
 - **账单与流量重置日**：上游要求在 tags 里写 `<TRD:n>` 或在主题设置里维护覆盖表；极简探针把价格 / 周期 / 到期日 / 流量重置日直接放在节点字段里，主题直接读，无需额外标签。
-- **资产卡片 / 访客胶囊 / 自定义插图**：代码保留，但按上游默认值固定为关闭（资产卡片默认不渲染，访客胶囊需要站点级开关）。想要的话可以再加回设置项。
+- **资产卡片 / 访客胶囊 / 自定义插图**：代码保留，但按上游默认值固定为关闭；面板没有对应开关（资产卡片不渲染，访客胶囊也不显示）。
 - **私有备注**：Monitor 只把私有备注下发给登录的管理员；这个主题没有为它留展示位，访客与管理员看到的是同一套公开信息。
 - **服务筛选**：上游把「隐藏哪些探测线路」存到服务端；这里改成按浏览器记（`localStorage`），不再写主题配置。
 - **固定默认值**：卡片视图（非紧凑列表）、显示流量条、隐藏动画小人、显示流量重置日 / 百分比 / 计费方式、人民币 `¥` 符号、跟随后端货币 —— 都与上游默认一致。
-- **资源本地化**：国旗、系统图标字体、Inter 字体都随包分发；地图 GeoJSON 只保留地图真正读取的三个属性（968KB → 411KB）。
+- **资源本地化**：国旗与系统图标字体都随包分发；地图 GeoJSON 只保留地图真正读取的三个属性（968KB → 411KB）。
 
 ## 开发
 
@@ -57,4 +57,4 @@ pnpm package      # 生成 release/theme.tar.gz
 
 ## 许可
 
-Apache-2.0。上游 [BITJEBE/nezha-BITJEBE](https://github.com/BITJEBE/nezha-BITJEBE)（其前身 [Akizon77/nezha-dash-v1](https://github.com/Akizon77/nezha-dash-v1)）版权归原作者所有；本项目是其移植版本。包内随包分发的国旗、系统图标与字体资源各自的许可见 [THIRD-PARTY.md](THIRD-PARTY.md)。
+Apache-2.0。上游 [BITJEBE/nezha-BITJEBE](https://github.com/BITJEBE/nezha-BITJEBE)（其前身 [Akizon77/nezha-dash-v1](https://github.com/Akizon77/nezha-dash-v1)）版权归原作者所有；本项目是其移植版本。包内随包分发的国旗与系统图标字体资源各自的许可见 [THIRD-PARTY.md](THIRD-PARTY.md)。

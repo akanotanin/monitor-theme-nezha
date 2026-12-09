@@ -34,7 +34,11 @@ const resources = {
 }
 
 const getStoredLanguage = () => {
-  return localStorage.getItem("language") || "zh-CN"
+  try {
+    return localStorage.getItem("language") || "zh-CN"
+  } catch {
+    return "zh-CN"
+  }
 }
 
 i18n.use(initReactI18next).init({
@@ -55,7 +59,11 @@ syncDocumentLanguage(i18n.language)
 
 // 添加语言改变时的处理函数
 i18n.on("languageChanged", (lng) => {
-  localStorage.setItem("language", lng)
+  try {
+    localStorage.setItem("language", lng)
+  } catch {
+    // 隐私模式 / 禁用存储：语言只在本页生效
+  }
   syncDocumentLanguage(lng)
 })
 

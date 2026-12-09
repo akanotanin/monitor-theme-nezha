@@ -928,7 +928,9 @@ export const getKomariNodes = async (force = false) => {
       // 设置 TTL 到期清理
       setTimeout(() => {
         __nodesCache__ = null
-      }, 2 * 60 * 1000) // 2 minutes cache
+        // 15 秒：适配层的「请求」只是读内存快照，不需要像 Komari 那样缓存 2 分钟；
+        // 站长改了名称/分组/价格后，卡片最多 15 秒就能跟上。
+      }, 15 * 1000)
       return __nodesCache__
     })
     .catch((err) => {

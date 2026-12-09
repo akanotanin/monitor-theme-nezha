@@ -98,7 +98,14 @@ export function ServiceTracker({ serverList }: { serverList: NezhaServer[] }) {
     )
   }
 
-  if (!serviceData?.data?.services && !serviceData?.data?.cycle_transfer_stats) {
+  const services = serviceData?.data?.services
+  const cycleStats = serviceData?.data?.cycle_transfer_stats
+  const allServices = services ? Object.entries(services) : []
+  const hasCycleStats = !!cycleStats && Object.keys(cycleStats).length > 0
+
+  // 空对象在 JS 里是 truthy：上游原来用 `!services && !cycle_transfer_stats` 判断，
+  // 探针在没有 Ping 探测时正好回两个 `{}`，于是整块什么都不渲染（连"暂无数据"都没有）。
+  if (allServices.length === 0 && !hasCycleStats) {
     return (
       <div className="mt-4 text-sm font-medium flex items-center gap-1">
         <ExclamationTriangleIcon className="w-4 h-4" />
@@ -107,14 +114,13 @@ export function ServiceTracker({ serverList }: { serverList: NezhaServer[] }) {
     )
   }
 
-  const allServices = serviceData.data.services ? Object.entries(serviceData.data.services) : []
   const visibleServices = allServices.filter(([, data]) => !hiddenServices.includes(data.service_name))
 
   return (
     <div className="mt-4 w-full mx-auto ">
-      {serviceData.data.cycle_transfer_stats && (
+      {hasCycleStats && (
         <div>
-          <CycleTransferStatsCard serverList={serverList} cycleStats={serviceData.data.cycle_transfer_stats} />
+          <CycleTransferStatsCard serverList={serverList} cycleStats={cycleStats} />
         </div>
       )}
       {allServices.length > 0 && (

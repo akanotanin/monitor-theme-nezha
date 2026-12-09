@@ -118,7 +118,7 @@ function Header() {
               <ImageMinus className="w-4 h-4" />
             </Button>
           )}
-          <a href="/admin" target="_blank">
+          <a href="/admin" target="_blank" rel="noopener noreferrer">
             <Button
               variant="outline"
               size="sm"
@@ -157,7 +157,27 @@ function Links() {
   // @ts-expect-error CustomLinks is a global variable
   const customLinks = window.CustomLinks as string
 
-  const links: links[] | null = customLinks ? JSON.parse(customLinks) : null
+  // 站长手填的 JSON 可能带尾逗号/中文引号；解析失败不能让整个页头崩掉
+  let links: links[] | null = null
+  if (customLinks) {
+    try {
+      const parsed = JSON.parse(customLinks)
+      if (Array.isArray(parsed)) {
+        links = parsed.filter(
+          (item): item is links =>
+            !!item &&
+            typeof item === "object" &&
+            typeof (item as links).link === "string" &&
+            typeof (item as links).name === "string" &&
+            (item as links).link.trim() !== "" &&
+            (item as links).name.trim() !== "",
+        )
+        if (links.length === 0) links = null
+      }
+    } catch {
+      links = null
+    }
+  }
 
   if (!links) return null
 
@@ -167,7 +187,7 @@ function Links() {
         return (
           <a
             key={index}
-            href={link.link}
+            href={/^(https?:\/\/|\/|#|mailto:)/i.test(link.link) ? link.link : "#"}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-1 text-sm font-medium opacity-50 transition-opacity hover:opacity-100"

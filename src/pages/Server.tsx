@@ -108,6 +108,18 @@ export default function Servers() {
     restoreScrollPosition()
   }, [])
 
+  // 分组被改名/删除后，sessionStorage 里还留着旧名字：不纠正的话列表会空着，
+  // 而 All 也不是激活态（用户只能自己再点一次 All）。
+  useEffect(() => {
+    const names = groupData?.data?.map((item: ServerGroup) => item.group.name) || []
+    if (names.length === 0) return
+    setCurrentGroup((current) => {
+      if (current === "All" || names.includes(current)) return current
+      sessionStorage.setItem("selectedGroup", "All")
+      return "All"
+    })
+  }, [groupData])
+
   const nezhaWsData = lastMessage ? (JSON.parse(lastMessage.data) as NezhaWebsocketResponse) : null
 
   const groupTabs = [

@@ -39,6 +39,7 @@ jobs:
           '
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      - run: pnpm verify:build
       - run: pnpm package
       - name: Publish GitHub Release
         env:

@@ -67,7 +67,7 @@ export default function PlanInfo({ parsedData }: { parsedData: PublicNoteData })
   const hideTrafficVol = win.HideTrafficVolTag === true
 
   const extraList = parsedData.planDataMod.extra
-    .split(",")
+    .split(/[,，]/)
     .map((s) => s.trim())
     .filter(Boolean)
 
