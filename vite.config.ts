@@ -74,6 +74,16 @@ export default defineConfig(() => ({
 			},
 		},
 	},
+	preview: {
+		// 生产构建的预览也要能拿到桩数据（截预览图时用）
+		proxy: {
+			"/api": {
+				target: process.env.VITE_API_TARGET || "http://127.0.0.1:18008",
+				changeOrigin: true,
+				ws: true,
+			},
+		},
+	},
 	build: {
 		// 老款 Safari（iOS 15/16）也要能跑，别用太新的语法
 		target: ["es2020", "safari15"],
